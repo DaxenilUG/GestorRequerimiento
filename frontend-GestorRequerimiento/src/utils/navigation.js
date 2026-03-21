@@ -9,6 +9,26 @@ export const navigationByRole = {
       label: "Supervisor",
       href: "/dashboard/supervisor",
       description: "Pedidos e historial"
+    },
+    {
+      label: "Nuevo pedido",
+      href: "/dashboard/pedidos/nuevo",
+      description: "Registrar requerimiento"
+    },
+    {
+      label: "Historial",
+      href: "/dashboard/pedidos/historial",
+      description: "Seguimiento de pedidos"
+    },
+    {
+      label: "Proyectos",
+      href: "/dashboard/proyectos",
+      description: "Consulta de obras"
+    },
+    {
+      label: "Materiales",
+      href: "/dashboard/materiales",
+      description: "Catalogo disponible"
     }
   ],
   Compras: [
@@ -21,6 +41,16 @@ export const navigationByRole = {
       label: "Bandeja",
       href: "/dashboard/compras/bandeja",
       description: "Solicitudes y cotizaciones"
+    },
+    {
+      label: "Proveedores",
+      href: "/dashboard/proveedores",
+      description: "Empresas y contactos"
+    },
+    {
+      label: "Materiales",
+      href: "/dashboard/materiales",
+      description: "Catalogo disponible"
     }
   ],
   Gerencia: [
@@ -33,6 +63,26 @@ export const navigationByRole = {
       label: "Gerencia",
       href: "/dashboard/gerencia",
       description: "KPIs y aprobaciones"
+    },
+    {
+      label: "Usuarios",
+      href: "/dashboard/usuarios",
+      description: "Gestion de accesos"
+    },
+    {
+      label: "Proyectos",
+      href: "/dashboard/proyectos",
+      description: "Obras y presupuesto"
+    },
+    {
+      label: "Proveedores",
+      href: "/dashboard/proveedores",
+      description: "Empresas registradas"
+    },
+    {
+      label: "Materiales",
+      href: "/dashboard/materiales",
+      description: "Catalogo y costos"
     }
   ]
 };

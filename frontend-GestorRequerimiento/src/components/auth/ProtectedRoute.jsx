@@ -49,6 +49,14 @@ export default function ProtectedRoute({ children }) {
     if (user.rol === "Compras" && pathname.startsWith("/dashboard/supervisor")) {
       router.replace("/dashboard/compras/bandeja");
     }
+
+    if (user.rol === "Supervisor" && pathname.startsWith("/dashboard/usuarios")) {
+      router.replace("/dashboard/supervisor");
+    }
+
+    if (user.rol !== "Supervisor" && pathname.startsWith("/dashboard/pedidos")) {
+      router.replace(getDefaultRouteByRole(user.rol));
+    }
   }, [isReady, pathname, router, user]);
 
   if (!isReady) {

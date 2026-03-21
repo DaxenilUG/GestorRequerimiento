@@ -3,6 +3,11 @@ import cors from "cors";
 import morgan from "morgan";
 import testRoutes from "./routes/testRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import projectRoutes from "./routes/projectRoutes.js";
+import providerRoutes from "./routes/providerRoutes.js";
+import materialRoutes from "./routes/materialRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 
 const app = express();
 
@@ -23,6 +28,11 @@ app.get("/", (req, res) => {
 
 app.use("/api", testRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/providers", providerRoutes);
+app.use("/api/materials", materialRoutes);
+app.use("/api/orders", orderRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
