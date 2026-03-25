@@ -10,6 +10,21 @@ export const getOrders = async (userId) => {
   return response.data;
 };
 
+export const getPurchaseBoard = async () => {
+  const response = await api.get("/orders/purchase-board");
+  return response.data;
+};
+
+export const getApprovalBoard = async () => {
+  const response = await api.get("/orders/approval-board");
+  return response.data;
+};
+
+export const getManagementKpis = async () => {
+  const response = await api.get("/orders/management-kpis");
+  return response.data;
+};
+
 export const getOrderById = async (id) => {
   const response = await api.get(`/orders/${id}`);
   return response.data;
@@ -17,6 +32,36 @@ export const getOrderById = async (id) => {
 
 export const createOrder = async (payload) => {
   const response = await api.post("/orders", payload);
+  return response.data;
+};
+
+export const updateOrder = async (id, payload) => {
+  const response = await api.put(`/orders/${id}`, payload);
+  return response.data;
+};
+
+export const quoteOrder = async (id, payload) => {
+  const response = await api.put(`/orders/${id}/quote`, payload);
+  return response.data;
+};
+
+export const approveOrder = async (id, payload) => {
+  const response = await api.put(`/orders/${id}/approve`, payload);
+  return response.data;
+};
+
+export const rejectOrder = async (id, payload) => {
+  const response = await api.put(`/orders/${id}/reject`, payload);
+  return response.data;
+};
+
+export const markOrderPurchased = async (id, payload) => {
+  const response = await api.put(`/orders/${id}/purchase`, payload);
+  return response.data;
+};
+
+export const registerDeliveries = async (id, payload) => {
+  const response = await api.put(`/orders/${id}/deliveries`, payload);
   return response.data;
 };
 

@@ -60,8 +60,8 @@ export const deleteProvider = async (id) => {
   return response.data;
 };
 
-export const getMaterials = async () => {
-  const response = await api.get("/materials");
+export const getMaterials = async (params = {}) => {
+  const response = await api.get("/materials", { params });
   return response.data;
 };
 

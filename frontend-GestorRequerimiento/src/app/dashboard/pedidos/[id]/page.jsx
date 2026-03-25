@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { downloadOrderExcel, getOrderById } from "@/services/orderService";
 import { formatDateTime } from "@/utils/date";
@@ -69,14 +70,24 @@ export default function PedidoDetallePage({ params }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDownloadExcel}
-            disabled={downloading}
-            className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {downloading ? "Descargando..." : "Descargar Requerimiento Excel"}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleDownloadExcel}
+              disabled={downloading}
+              className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {downloading ? "Descargando..." : "Descargar Requerimiento Excel"}
+            </button>
+            {order.estado_global === "Sin revisar" ? (
+              <Link
+                href={`/dashboard/pedidos/${order.id_pedido}/editar`}
+                className="rounded-2xl border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Editar pedido
+              </Link>
+            ) : null}
+          </div>
         </div>
         {order.es_urgente ? (
           <span className="mt-4 inline-flex rounded-full bg-rose-500/20 px-3 py-1 text-sm font-bold text-rose-100">
@@ -121,10 +132,25 @@ export default function PedidoDetallePage({ params }) {
                   Material
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Proveedor
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Unidad
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Cantidad
+                  Solicitada
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Aprobada
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Recibida
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Saldo
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Precio
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Observacion
@@ -138,8 +164,19 @@ export default function PedidoDetallePage({ params }) {
               {order.detalle.map((item) => (
                 <tr key={item.id_detalle}>
                   <td className="px-4 py-4 text-sm text-slate-900">{item.nombre_material}</td>
+                  <td className="px-4 py-4 text-sm text-slate-700">
+                    {item.proveedor || "Pendiente"}
+                  </td>
                   <td className="px-4 py-4 text-sm text-slate-700">{item.unidad_medida}</td>
                   <td className="px-4 py-4 text-sm text-slate-700">{item.cantidad_solicitada}</td>
+                  <td className="px-4 py-4 text-sm text-slate-700">{item.cantidad_aprobada}</td>
+                  <td className="px-4 py-4 text-sm text-slate-700">{item.cantidad_recibida}</td>
+                  <td className="px-4 py-4 text-sm font-semibold text-amber-700">
+                    {item.saldo_pendiente}
+                  </td>
+                  <td className="px-4 py-4 text-sm text-slate-700">
+                    ${Number(item.precio_unitario_real || 0).toFixed(2)}
+                  </td>
                   <td className="px-4 py-4 text-sm text-slate-700">
                     {item.observacion || "Sin observacion"}
                   </td>

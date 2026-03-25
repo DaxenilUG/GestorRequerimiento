@@ -36,7 +36,7 @@ export default function NuevoPedidoPage() {
       try {
         const [projectsResponse, materialsResponse] = await Promise.all([
           getProjects(),
-          getMaterials()
+          getMaterials({ all: true })
         ]);
 
         setProjects(projectsResponse.data || []);

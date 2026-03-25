@@ -12,10 +12,45 @@ export const getProjects = async () => {
       supervisor.nombre AS supervisor_asignado,
       Proyectos.estado,
       Proyectos.presupuesto_asignado,
-      Proyectos.fecha_inicio
+      Proyectos.fecha_inicio,
+      COALESCE(
+        SUM(
+          CASE
+            WHEN pedido.estado_global IN ('Aprobado', 'Comprado', 'Enviado', 'Cerrado')
+              THEN pedido.costo_total_estimado
+            ELSE 0
+          END
+        ),
+        0
+      ) AS total_invertido,
+      (
+        Proyectos.presupuesto_asignado - COALESCE(
+          SUM(
+            CASE
+              WHEN pedido.estado_global IN ('Aprobado', 'Comprado', 'Enviado', 'Cerrado')
+                THEN pedido.costo_total_estimado
+              ELSE 0
+            END
+          ),
+          0
+        )
+      ) AS presupuesto_restante
     FROM Proyectos
     LEFT JOIN Usuarios supervisor
       ON supervisor.id_usuario = Proyectos.id_supervisor_asignado
+    LEFT JOIN Pedidos pedido
+      ON pedido.id_proyecto = Proyectos.id_proyecto
+    GROUP BY
+      Proyectos.id_proyecto,
+      Proyectos.codigo_obra,
+      Proyectos.nombre_obra,
+      Proyectos.planta,
+      Proyectos.ubicacion,
+      Proyectos.id_supervisor_asignado,
+      supervisor.nombre,
+      Proyectos.estado,
+      Proyectos.presupuesto_asignado,
+      Proyectos.fecha_inicio
     ORDER BY id_proyecto DESC
   `;
 
@@ -35,11 +70,46 @@ export const getProjectById = async (id) => {
       supervisor.nombre AS supervisor_asignado,
       Proyectos.estado,
       Proyectos.presupuesto_asignado,
-      Proyectos.fecha_inicio
+      Proyectos.fecha_inicio,
+      COALESCE(
+        SUM(
+          CASE
+            WHEN pedido.estado_global IN ('Aprobado', 'Comprado', 'Enviado', 'Cerrado')
+              THEN pedido.costo_total_estimado
+            ELSE 0
+          END
+        ),
+        0
+      ) AS total_invertido,
+      (
+        Proyectos.presupuesto_asignado - COALESCE(
+          SUM(
+            CASE
+              WHEN pedido.estado_global IN ('Aprobado', 'Comprado', 'Enviado', 'Cerrado')
+                THEN pedido.costo_total_estimado
+              ELSE 0
+            END
+          ),
+          0
+        )
+      ) AS presupuesto_restante
     FROM Proyectos
     LEFT JOIN Usuarios supervisor
       ON supervisor.id_usuario = Proyectos.id_supervisor_asignado
+    LEFT JOIN Pedidos pedido
+      ON pedido.id_proyecto = Proyectos.id_proyecto
     WHERE id_proyecto = ?
+    GROUP BY
+      Proyectos.id_proyecto,
+      Proyectos.codigo_obra,
+      Proyectos.nombre_obra,
+      Proyectos.planta,
+      Proyectos.ubicacion,
+      Proyectos.id_supervisor_asignado,
+      supervisor.nombre,
+      Proyectos.estado,
+      Proyectos.presupuesto_asignado,
+      Proyectos.fecha_inicio
     LIMIT 1
   `;
 

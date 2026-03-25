@@ -1,7 +1,29 @@
 import pool from "../config/db.js";
 
-export const getMaterials = async () => {
-  const query = `
+export const getMaterials = async ({
+  page = 1,
+  search = "",
+  pageSize = 15,
+  all = false
+} = {}) => {
+  const trimmedSearch = search.trim();
+  const filters = [];
+  const values = [];
+
+  if (trimmedSearch) {
+    filters.push(
+      "(nombre_material LIKE ? OR categoria LIKE ? OR unidad_medida LIKE ?)"
+    );
+    values.push(
+      `%${trimmedSearch}%`,
+      `%${trimmedSearch}%`,
+      `%${trimmedSearch}%`
+    );
+  }
+
+  const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+
+  const baseSelect = `
     SELECT
       id_material,
       nombre_material,
@@ -9,11 +31,47 @@ export const getMaterials = async () => {
       unidad_medida,
       precio_promedio_referencial
     FROM Materiales_Catalogo
+    ${whereClause}
     ORDER BY id_material DESC
   `;
 
-  const [rows] = await pool.query(query);
-  return rows;
+  if (all) {
+    const [rows] = await pool.execute(baseSelect, values);
+    return {
+      items: rows,
+      total: rows.length,
+      page: 1,
+      pageSize: rows.length,
+      totalPages: 1
+    };
+  }
+
+  const safePage = Math.max(Number(page) || 1, 1);
+  const offset = (safePage - 1) * pageSize;
+
+  const [countRows] = await pool.execute(
+    `
+      SELECT COUNT(*) AS total
+      FROM Materiales_Catalogo
+      ${whereClause}
+    `,
+    values
+  );
+
+  const [rows] = await pool.execute(
+    `${baseSelect} LIMIT ? OFFSET ?`,
+    [...values, pageSize, offset]
+  );
+
+  const total = Number(countRows[0]?.total || 0);
+
+  return {
+    items: rows,
+    total,
+    page: safePage,
+    pageSize,
+    totalPages: Math.max(Math.ceil(total / pageSize), 1)
+  };
 };
 
 export const getMaterialById = async (id) => {

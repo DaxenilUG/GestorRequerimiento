@@ -65,6 +65,11 @@ export const navigationByRole = {
       description: "KPIs y aprobaciones"
     },
     {
+      label: "Aprobaciones",
+      href: "/dashboard/gerencia/aprobaciones",
+      description: "Revision financiera"
+    },
+    {
       label: "Usuarios",
       href: "/dashboard/usuarios",
       description: "Gestion de accesos"

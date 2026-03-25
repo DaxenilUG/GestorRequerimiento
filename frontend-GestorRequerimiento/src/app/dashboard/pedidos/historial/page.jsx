@@ -9,6 +9,7 @@ import { formatDateTime } from "@/utils/date";
 export default function HistorialPedidosPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("Todos");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -29,6 +30,16 @@ export default function HistorialPedidosPage() {
     }
   }, [user?.id_usuario]);
 
+  const filteredOrders =
+    statusFilter === "Todos"
+      ? orders
+      : orders.filter((order) => order.estado_global === statusFilter);
+
+  const availableStatuses = [
+    "Todos",
+    ...Array.from(new Set(orders.map((order) => order.estado_global)))
+  ];
+
   return (
     <section className="space-y-8">
       <div className="rounded-[28px] bg-slate-950 px-8 py-10 text-white shadow-panel">
@@ -42,6 +53,29 @@ export default function HistorialPedidosPage() {
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-black text-slate-950">
+              Seguimiento de pedidos
+            </h2>
+            <p className="mt-2 text-sm text-slate-500">
+              Filtra el historial por estado para revisar solo el tramo que te
+              interese.
+            </p>
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white"
+          >
+            {availableStatuses.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {loading ? (
           <p className="text-sm text-slate-500">Cargando historial...</p>
         ) : error ? (
@@ -77,8 +111,8 @@ export default function HistorialPedidosPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {orders.length ? (
-                  orders.map((order) => (
+                {filteredOrders.length ? (
+                  filteredOrders.map((order) => (
                     <tr key={order.id_pedido}>
                       <td className="px-4 py-4 text-sm font-semibold text-slate-900">
                         #{order.id_pedido}
@@ -102,19 +136,31 @@ export default function HistorialPedidosPage() {
                         ${Number(order.costo_total_estimado || 0).toFixed(2)}
                       </td>
                       <td className="px-4 py-4 text-sm">
-                        <Link
-                          href={`/dashboard/pedidos/${order.id_pedido}`}
-                          className="font-semibold text-blue-700 hover:text-blue-900"
-                        >
-                          Ver detalle
-                        </Link>
+                        <div className="flex gap-3">
+                          <Link
+                            href={`/dashboard/pedidos/${order.id_pedido}`}
+                            className="font-semibold text-blue-700 hover:text-blue-900"
+                          >
+                            Ver detalle
+                          </Link>
+                          {order.estado_global === "Sin revisar" ? (
+                            <Link
+                              href={`/dashboard/pedidos/${order.id_pedido}/editar`}
+                              className="font-semibold text-slate-700 hover:text-slate-950"
+                            >
+                              Editar
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">Bloqueado</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">
-                      Aun no hay pedidos registrados.
+                      No hay pedidos para el filtro seleccionado.
                     </td>
                   </tr>
                 )}

@@ -36,7 +36,7 @@ Ejecuta el script SQL que se encuentra en la carpeta /database/script.sql (o cop
 El backend está construido con Node.js, Express y MySQL2. Incluye exceljs para la generación de reportes.
 
 # Entrar a la carpeta del backend
-cd backend-compras
+cd backend-GestorRequerimiento
 
 # Instalar todas las dependencias
 npm install
@@ -68,7 +68,7 @@ El frontend está construido con React, Next.js (App Router) y Tailwind CSS.
 
 
 # Abrir una nueva terminal y entrar a la carpeta del frontend
-cd frontend-compras
+cd frontend-GestorRequerimiento
 
 # Instalar todas las dependencias
 npm install

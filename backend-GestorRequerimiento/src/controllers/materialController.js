@@ -8,8 +8,24 @@ import {
 
 export const listMaterials = async (req, res) => {
   try {
-    const materials = await getMaterials();
-    return res.status(200).json({ success: true, message: "Materiales obtenidos correctamente", data: materials });
+    const { page = 1, search = "", all = "false" } = req.query;
+    const materials = await getMaterials({
+      page: Number(page),
+      search,
+      all: all === "true"
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Materiales obtenidos correctamente",
+      data: materials.items,
+      pagination: {
+        total: materials.total,
+        page: materials.page,
+        pageSize: materials.pageSize,
+        totalPages: materials.totalPages
+      }
+    });
   } catch (error) {
     console.error("Error en listMaterials:", error.message);
     return res.status(500).json({ success: false, message: "Error al obtener materiales", data: null });
