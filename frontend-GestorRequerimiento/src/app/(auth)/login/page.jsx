@@ -71,7 +71,11 @@ export default function LoginPage() {
       const sessionUser = await login(form);
       router.replace(getDefaultRouteByRole(sessionUser.rol));
     } catch (submitError) {
-      setError(submitError.message);
+      setError(
+        submitError.response?.data?.message ||
+          submitError.message ||
+          "No se pudo iniciar sesion."
+      );
     } finally {
       setIsSubmitting(false);
     }

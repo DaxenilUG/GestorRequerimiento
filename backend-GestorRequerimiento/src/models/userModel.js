@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { TABLES } from "../utils/tables.js";
 
 export const getUsers = async () => {
   const query = `
@@ -9,7 +10,7 @@ export const getUsers = async () => {
       rol,
       estado,
       fecha_creacion
-    FROM Usuarios
+    FROM ${TABLES.usuarios}
     ORDER BY id_usuario DESC
   `;
 
@@ -26,7 +27,7 @@ export const getUserById = async (id) => {
       rol,
       estado,
       fecha_creacion
-    FROM Usuarios
+    FROM ${TABLES.usuarios}
     WHERE id_usuario = ?
     LIMIT 1
   `;
@@ -43,7 +44,7 @@ export const createUserRecord = async ({
   estado
 }) => {
   const query = `
-    INSERT INTO Usuarios (nombre, email, password_hash, rol, estado)
+    INSERT INTO ${TABLES.usuarios} (nombre, email, password_hash, rol, estado)
     VALUES (?, ?, ?, ?, ?)
   `;
 
@@ -98,7 +99,7 @@ export const updateUserRecord = async ({
     return getUserById(id);
   }
 
-  const query = `UPDATE Usuarios SET ${fields.join(", ")} WHERE id_usuario = ?`;
+  const query = `UPDATE ${TABLES.usuarios} SET ${fields.join(", ")} WHERE id_usuario = ?`;
   values.push(id);
 
   await pool.execute(query, values);
@@ -106,7 +107,7 @@ export const updateUserRecord = async ({
 };
 
 export const deleteUserRecord = async (id) => {
-  const query = "DELETE FROM Usuarios WHERE id_usuario = ?";
+  const query = `DELETE FROM ${TABLES.usuarios} WHERE id_usuario = ?`;
   const [result] = await pool.execute(query, [id]);
   return result.affectedRows > 0;
 };
@@ -114,7 +115,7 @@ export const deleteUserRecord = async (id) => {
 export const findUserByEmailExcludingId = async (email, id) => {
   const query = `
     SELECT id_usuario
-    FROM Usuarios
+    FROM ${TABLES.usuarios}
     WHERE email = ? AND id_usuario <> ?
     LIMIT 1
   `;

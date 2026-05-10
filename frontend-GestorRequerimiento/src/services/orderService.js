@@ -5,9 +5,29 @@ export const getOrderSummary = async (userId) => {
   return response.data;
 };
 
-export const getOrders = async (userId) => {
-  const response = await api.get(`/orders?userId=${userId}`);
+export const getOrders = async (userId, options = {}) => {
+  const params = new URLSearchParams({ userId: String(userId) });
+
+  if (options.projectId) {
+    params.set("projectId", String(options.projectId));
+  }
+
+  const response = await api.get(`/orders?${params.toString()}`);
   return response.data;
+};
+
+export const getGlobalOrderHistory = async () => {
+  try {
+    const response = await api.get("/orders/global-history");
+    return response.data;
+  } catch (error) {
+    if (error.response?.status !== 404) {
+      throw error;
+    }
+
+    const fallbackResponse = await api.get("/orders/history");
+    return fallbackResponse.data;
+  }
 };
 
 export const getPurchaseBoard = async () => {

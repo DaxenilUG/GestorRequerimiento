@@ -3,36 +3,58 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginRequest, registerRequest } from "@/services/authService";
+import {
+  clearStoredSession,
+  getStoredSession,
+  setStoredSession
+} from "@/utils/authStorage";
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = "gestor_requerimiento_session";
 
 export function AuthProvider({ children }) {
   const router = useRouter();
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    const storedSession = window.localStorage.getItem(STORAGE_KEY);
+    const storedSession = getStoredSession();
 
     if (storedSession) {
-      try {
-        setUser(JSON.parse(storedSession));
-      } catch (error) {
-        window.localStorage.removeItem(STORAGE_KEY);
-      }
+      setUser(storedSession.user || null);
+      setToken(storedSession.token || null);
     }
 
     setIsReady(true);
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearStoredSession();
+      setUser(null);
+      setToken(null);
+      router.replace("/login");
+    };
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+    };
+  }, [router]);
+
   const login = async (credentials) => {
     const response = await loginRequest(credentials);
+    const nextSession = {
+      token: response.data.token,
+      user: response.data.user
+    };
 
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(response.data));
-    setUser(response.data);
+    setStoredSession(nextSession);
+    setUser(nextSession.user);
+    setToken(nextSession.token);
 
-    return response.data;
+    return nextSession.user;
   };
 
   const register = async (payload) => {
@@ -42,20 +64,22 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    window.localStorage.removeItem(STORAGE_KEY);
+    clearStoredSession();
     setUser(null);
+    setToken(null);
     router.replace("/login");
   };
 
   const value = useMemo(
     () => ({
       user,
+      token,
       isReady,
       login,
       register,
       logout
     }),
-    [isReady, user]
+    [isReady, token, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

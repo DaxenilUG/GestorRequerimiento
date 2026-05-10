@@ -1,8 +1,11 @@
 import {
   createProjectRecord,
   deleteProjectRecord,
+  getPendingProjects,
   getProjectById,
+  getProjectHistory,
   getProjects,
+  getProjectsBySupervisor,
   updateProjectRecord
 } from "../models/projectModel.js";
 
@@ -13,6 +16,42 @@ export const listProjects = async (req, res) => {
   } catch (error) {
     console.error("Error en listProjects:", error.message);
     return res.status(500).json({ success: false, message: "Error al obtener proyectos", data: null });
+  }
+};
+
+export const listMyProjects = async (req, res) => {
+  try {
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "El userId es obligatorio", data: null });
+    }
+
+    const projects = await getProjectsBySupervisor(Number(userId));
+    return res.status(200).json({ success: true, message: "Mis proyectos obtenidos correctamente", data: projects });
+  } catch (error) {
+    console.error("Error en listMyProjects:", error.message);
+    return res.status(500).json({ success: false, message: "Error al obtener Mis Proyectos", data: null });
+  }
+};
+
+export const listProjectHistory = async (req, res) => {
+  try {
+    const projects = await getProjectHistory();
+    return res.status(200).json({ success: true, message: "Historial global obtenido correctamente", data: projects });
+  } catch (error) {
+    console.error("Error en listProjectHistory:", error.message);
+    return res.status(500).json({ success: false, message: "Error al obtener historial global", data: null });
+  }
+};
+
+export const listPendingProjects = async (req, res) => {
+  try {
+    const projects = await getPendingProjects();
+    return res.status(200).json({ success: true, message: "Proyectos por aprobacion obtenidos correctamente", data: projects });
+  } catch (error) {
+    console.error("Error en listPendingProjects:", error.message);
+    return res.status(500).json({ success: false, message: "Error al obtener proyectos por aprobacion", data: null });
   }
 };
 

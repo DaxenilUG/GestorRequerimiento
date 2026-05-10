@@ -25,6 +25,21 @@ export const getProjects = async () => {
   return response.data;
 };
 
+export const getMyProjects = async (userId) => {
+  const response = await api.get(`/projects/my-projects?userId=${userId}`);
+  return response.data;
+};
+
+export const getProjectHistory = async () => {
+  const response = await api.get("/projects/history");
+  return response.data;
+};
+
+export const getPendingProjects = async () => {
+  const response = await api.get("/projects/pending");
+  return response.data;
+};
+
 export const createProject = async (payload) => {
   const response = await api.post("/projects", payload);
   return response.data;

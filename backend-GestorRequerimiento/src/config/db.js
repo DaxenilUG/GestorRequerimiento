@@ -11,8 +11,11 @@ const getPool = () => {
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
       waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0
+      connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
+      queueLimit: 0,
+      charset: "utf8mb4",
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0
     });
   }
 
@@ -24,6 +27,7 @@ export const testConnection = async () => {
 
   try {
     connection = await getPool().getConnection();
+    await connection.query("SELECT 1");
     console.log("Conexion a MySQL establecida correctamente");
   } catch (error) {
     console.error("Error al conectar con MySQL:", error.message);
@@ -38,5 +42,6 @@ export const testConnection = async () => {
 export default {
   query: (...args) => getPool().query(...args),
   execute: (...args) => getPool().execute(...args),
-  getConnection: () => getPool().getConnection()
+  getConnection: () => getPool().getConnection(),
+  end: () => getPool().end()
 };

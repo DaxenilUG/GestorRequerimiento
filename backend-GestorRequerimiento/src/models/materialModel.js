@@ -1,4 +1,6 @@
+import mysql from "mysql2";
 import pool from "../config/db.js";
+import { TABLES } from "../utils/tables.js";
 
 export const getMaterials = async ({
   page = 1,
@@ -22,6 +24,7 @@ export const getMaterials = async ({
   }
 
   const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+  const formattedWhereClause = mysql.format(whereClause, values);
 
   const baseSelect = `
     SELECT
@@ -30,13 +33,13 @@ export const getMaterials = async ({
       categoria,
       unidad_medida,
       precio_promedio_referencial
-    FROM Materiales_Catalogo
-    ${whereClause}
+    FROM ${TABLES.materialesCatalogo}
+    ${formattedWhereClause}
     ORDER BY id_material DESC
   `;
 
   if (all) {
-    const [rows] = await pool.execute(baseSelect, values);
+    const [rows] = await pool.query(baseSelect);
     return {
       items: rows,
       total: rows.length,
@@ -47,20 +50,19 @@ export const getMaterials = async ({
   }
 
   const safePage = Math.max(Number(page) || 1, 1);
-  const offset = (safePage - 1) * pageSize;
+  const safePageSize = Math.max(Number(pageSize) || 15, 1);
+  const offset = (safePage - 1) * safePageSize;
 
-  const [countRows] = await pool.execute(
+  const [countRows] = await pool.query(
     `
       SELECT COUNT(*) AS total
-      FROM Materiales_Catalogo
-      ${whereClause}
-    `,
-    values
+      FROM ${TABLES.materialesCatalogo}
+      ${formattedWhereClause}
+    `
   );
 
-  const [rows] = await pool.execute(
-    `${baseSelect} LIMIT ? OFFSET ?`,
-    [...values, pageSize, offset]
+  const [rows] = await pool.query(
+    `${baseSelect} LIMIT ${safePageSize} OFFSET ${offset}`
   );
 
   const total = Number(countRows[0]?.total || 0);
@@ -69,8 +71,8 @@ export const getMaterials = async ({
     items: rows,
     total,
     page: safePage,
-    pageSize,
-    totalPages: Math.max(Math.ceil(total / pageSize), 1)
+    pageSize: safePageSize,
+    totalPages: Math.max(Math.ceil(total / safePageSize), 1)
   };
 };
 
@@ -82,7 +84,7 @@ export const getMaterialById = async (id) => {
       categoria,
       unidad_medida,
       precio_promedio_referencial
-    FROM Materiales_Catalogo
+    FROM ${TABLES.materialesCatalogo}
     WHERE id_material = ?
     LIMIT 1
   `;
@@ -99,7 +101,7 @@ export const findMaterialByName = async (nombre_material) => {
       categoria,
       unidad_medida,
       precio_promedio_referencial
-    FROM Materiales_Catalogo
+    FROM ${TABLES.materialesCatalogo}
     WHERE LOWER(nombre_material) = LOWER(?)
     LIMIT 1
   `;
@@ -115,7 +117,7 @@ export const createMaterialRecord = async ({
   precio_promedio_referencial
 }) => {
   const query = `
-    INSERT INTO Materiales_Catalogo (
+    INSERT INTO ${TABLES.materialesCatalogo} (
       nombre_material,
       categoria,
       unidad_medida,
@@ -142,7 +144,7 @@ export const updateMaterialRecord = async ({
   precio_promedio_referencial
 }) => {
   const query = `
-    UPDATE Materiales_Catalogo
+    UPDATE ${TABLES.materialesCatalogo}
     SET
       nombre_material = ?,
       categoria = ?,
@@ -163,7 +165,7 @@ export const updateMaterialRecord = async ({
 };
 
 export const deleteMaterialRecord = async (id) => {
-  const query = "DELETE FROM Materiales_Catalogo WHERE id_material = ?";
+  const query = `DELETE FROM ${TABLES.materialesCatalogo} WHERE id_material = ?`;
   const [result] = await pool.execute(query, [id]);
   return result.affectedRows > 0;
 };

@@ -2,6 +2,7 @@ import {
   approveOrderFinancially,
   createOrderRecord,
   getApprovalQueue,
+  getGlobalOrderHistory,
   getManagementKpis,
   getOrderById,
   getOrdersByRequester,
@@ -116,11 +117,22 @@ const validateProjectAndRequester = async (id_proyecto, id_solicitante) => {
     error.statusCode = 404;
     throw error;
   }
+
+  if (
+    user.rol === "Supervisor" &&
+    Number(project.id_supervisor_asignado || 0) !== Number(id_solicitante)
+  ) {
+    const error = new Error(
+      "No puedes crear o editar pedidos para un proyecto que no tienes asignado"
+    );
+    error.statusCode = 403;
+    throw error;
+  }
 };
 
 export const listOrders = async (req, res) => {
   try {
-    const { userId } = req.query;
+    const { userId, projectId } = req.query;
 
     if (!userId) {
       return res.status(400).json({
@@ -130,7 +142,9 @@ export const listOrders = async (req, res) => {
       });
     }
 
-    const orders = await getOrdersByRequester(userId);
+    const orders = await getOrdersByRequester(userId, {
+      projectId: projectId ? Number(projectId) : null
+    });
 
     return res.status(200).json({
       success: true,
@@ -142,6 +156,25 @@ export const listOrders = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Error al obtener pedidos",
+      data: null
+    });
+  }
+};
+
+export const listGlobalOrders = async (req, res) => {
+  try {
+    const orders = await getGlobalOrderHistory();
+
+    return res.status(200).json({
+      success: true,
+      message: "Historial global de pedidos obtenido correctamente",
+      data: orders
+    });
+  } catch (error) {
+    console.error("Error en listGlobalOrders:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Error al obtener el historial global de pedidos",
       data: null
     });
   }
@@ -346,6 +379,14 @@ export const updateOrder = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Solo se puede editar un pedido en estado Sin revisar",
+        data: null
+      });
+    }
+
+    if (Number(currentOrder.id_solicitante) !== Number(id_solicitante)) {
+      return res.status(403).json({
+        success: false,
+        message: "Solo el solicitante original puede editar este pedido",
         data: null
       });
     }

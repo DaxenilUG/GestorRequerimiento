@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { TABLES } from "../utils/tables.js";
 
 export const findUserByEmailAndRole = async (email, rol) => {
   const query = `
@@ -9,7 +10,7 @@ export const findUserByEmailAndRole = async (email, rol) => {
       password_hash,
       rol,
       estado
-    FROM Usuarios
+    FROM ${TABLES.usuarios}
     WHERE email = ? AND rol = ?
     LIMIT 1
   `;
@@ -27,7 +28,7 @@ export const findUserByEmail = async (email) => {
       email,
       rol,
       estado
-    FROM Usuarios
+    FROM ${TABLES.usuarios}
     WHERE email = ?
     LIMIT 1
   `;
@@ -39,7 +40,7 @@ export const findUserByEmail = async (email) => {
 
 export const createUser = async ({ nombre, email, passwordHash, rol }) => {
   const query = `
-    INSERT INTO Usuarios (nombre, email, password_hash, rol, estado)
+    INSERT INTO ${TABLES.usuarios} (nombre, email, password_hash, rol, estado)
     VALUES (?, ?, ?, ?, 'Activo')
   `;
 

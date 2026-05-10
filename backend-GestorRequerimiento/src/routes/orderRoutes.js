@@ -4,6 +4,7 @@ import {
   createOrder,
   downloadOrderExcel,
   getApprovalBoard,
+  listGlobalOrders,
   getManagementDashboard,
   getOrderDetail,
   getOrderSummary,
@@ -19,18 +20,20 @@ import {
 const router = Router();
 
 router.get("/", listOrders);
+router.get("/global-history", listGlobalOrders);
+router.get("/history", listGlobalOrders);
 router.get("/summary", getOrderSummary);
 router.get("/purchase-board", getPurchaseBoard);
 router.get("/approval-board", getApprovalBoard);
 router.get("/management-kpis", getManagementDashboard);
-router.get("/:id/excel", downloadOrderExcel);
-router.get("/:id", getOrderDetail);
+router.get("/:id(\\d+)/excel", downloadOrderExcel);
+router.get("/:id(\\d+)", getOrderDetail);
 router.post("/", createOrder);
-router.put("/:id", updateOrder);
-router.put("/:id/quote", quoteOrder);
-router.put("/:id/approve", approveOrder);
-router.put("/:id/reject", rejectOrder);
-router.put("/:id/purchase", markPurchasedOrder);
-router.put("/:id/deliveries", registerDeliveries);
+router.put("/:id(\\d+)", updateOrder);
+router.put("/:id(\\d+)/quote", quoteOrder);
+router.put("/:id(\\d+)/approve", approveOrder);
+router.put("/:id(\\d+)/reject", rejectOrder);
+router.put("/:id(\\d+)/purchase", markPurchasedOrder);
+router.put("/:id(\\d+)/deliveries", registerDeliveries);
 
 export default router;

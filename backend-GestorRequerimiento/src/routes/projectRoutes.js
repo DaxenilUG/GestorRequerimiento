@@ -1,6 +1,9 @@
 import { Router } from "express";
 import {
   createProject,
+  listMyProjects,
+  listPendingProjects,
+  listProjectHistory,
   listProjects,
   removeProject,
   updateProject
@@ -8,6 +11,9 @@ import {
 
 const router = Router();
 
+router.get("/my-projects", listMyProjects);
+router.get("/history", listProjectHistory);
+router.get("/pending", listPendingProjects);
 router.get("/", listProjects);
 router.post("/", createProject);
 router.put("/:id", updateProject);

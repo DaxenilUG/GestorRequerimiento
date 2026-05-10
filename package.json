@@ -1,5 +1,10 @@
 {
-  "dependencies": {
-    "axios": "^1.13.6"
+  "name": "gestor-requerimiento",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend-GestorRequerimiento install && npm --prefix frontend-GestorRequerimiento install",
+    "build": "npm --prefix frontend-GestorRequerimiento run build",
+    "start:backend": "npm --prefix backend-GestorRequerimiento run start",
+    "start:frontend": "npm --prefix frontend-GestorRequerimiento run start:prod"
   }
 }

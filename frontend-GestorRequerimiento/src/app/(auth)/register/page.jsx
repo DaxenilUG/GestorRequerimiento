@@ -52,7 +52,11 @@ export default function RegisterPage() {
         router.push("/login");
       }, 1200);
     } catch (submitError) {
-      setError(submitError.message);
+      setError(
+        submitError.response?.data?.message ||
+          submitError.message ||
+          "No se pudo registrar el usuario."
+      );
     } finally {
       setIsSubmitting(false);
     }

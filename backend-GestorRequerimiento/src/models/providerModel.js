@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { TABLES } from "../utils/tables.js";
 
 export const getProviders = async () => {
   const query = `
@@ -8,7 +9,7 @@ export const getProviders = async () => {
       contacto,
       telefono,
       email
-    FROM Proveedores
+    FROM ${TABLES.proveedores}
     ORDER BY id_proveedor DESC
   `;
 
@@ -24,7 +25,7 @@ export const getProviderById = async (id) => {
       contacto,
       telefono,
       email
-    FROM Proveedores
+    FROM ${TABLES.proveedores}
     WHERE id_proveedor = ?
     LIMIT 1
   `;
@@ -40,7 +41,7 @@ export const createProviderRecord = async ({
   email
 }) => {
   const query = `
-    INSERT INTO Proveedores (nombre_empresa, contacto, telefono, email)
+    INSERT INTO ${TABLES.proveedores} (nombre_empresa, contacto, telefono, email)
     VALUES (?, ?, ?, ?)
   `;
 
@@ -62,7 +63,7 @@ export const updateProviderRecord = async ({
   email
 }) => {
   const query = `
-    UPDATE Proveedores
+    UPDATE ${TABLES.proveedores}
     SET
       nombre_empresa = ?,
       contacto = ?,
@@ -83,7 +84,7 @@ export const updateProviderRecord = async ({
 };
 
 export const deleteProviderRecord = async (id) => {
-  const query = "DELETE FROM Proveedores WHERE id_proveedor = ?";
+  const query = `DELETE FROM ${TABLES.proveedores} WHERE id_proveedor = ?`;
   const [result] = await pool.execute(query, [id]);
   return result.affectedRows > 0;
 };

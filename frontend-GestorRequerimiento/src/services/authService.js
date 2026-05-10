@@ -5,20 +5,13 @@ export const loginRequest = async ({ email, password, rol }) => {
     throw new Error("Todos los campos son obligatorios.");
   }
 
-  try {
-    const response = await api.post("/auth/login", {
-      email,
-      password,
-      rol
-    });
+  const response = await api.post("/auth/login", {
+    email,
+    password,
+    rol
+  });
 
-    return response.data;
-  } catch (error) {
-    const message =
-      error.response?.data?.message || "No se pudo iniciar sesion.";
-
-    throw new Error(message);
-  }
+  return response.data;
 };
 
 export const registerRequest = async ({ nombre, email, password, rol }) => {
@@ -26,19 +19,12 @@ export const registerRequest = async ({ nombre, email, password, rol }) => {
     throw new Error("Todos los campos son obligatorios.");
   }
 
-  try {
-    const response = await api.post("/auth/register", {
-      nombre,
-      email,
-      password,
-      rol
-    });
+  const response = await api.post("/auth/register", {
+    nombre,
+    email,
+    password,
+    rol
+  });
 
-    return response.data;
-  } catch (error) {
-    const message =
-      error.response?.data?.message || "No se pudo registrar el usuario.";
-
-    throw new Error(message);
-  }
+  return response.data;
 };

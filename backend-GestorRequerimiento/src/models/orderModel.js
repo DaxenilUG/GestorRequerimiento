@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { TABLES } from "../utils/tables.js";
 
 const OPERATIONAL_ORDER_SELECT = `
   SELECT
@@ -21,11 +22,11 @@ const OPERATIONAL_ORDER_SELECT = `
     COALESCE(SUM(dp.cantidad_aprobada), 0) AS total_aprobado,
     COALESCE(SUM(dp.cantidad_recibida), 0) AS total_recibido,
     COALESCE(SUM(dp.cantidad_aprobada - dp.cantidad_recibida), 0) AS total_saldo_pendiente
-  FROM Pedidos p
-  INNER JOIN Proyectos pr ON pr.id_proyecto = p.id_proyecto
-  INNER JOIN Usuarios u ON u.id_usuario = p.id_solicitante
-  LEFT JOIN Usuarios autorizador ON autorizador.id_usuario = p.id_autorizador
-  LEFT JOIN Detalle_Pedidos dp ON dp.id_pedido = p.id_pedido
+  FROM ${TABLES.pedidos} p
+  INNER JOIN ${TABLES.proyectos} pr ON pr.id_proyecto = p.id_proyecto
+  INNER JOIN ${TABLES.usuarios} u ON u.id_usuario = p.id_solicitante
+  LEFT JOIN ${TABLES.usuarios} autorizador ON autorizador.id_usuario = p.id_autorizador
+  LEFT JOIN ${TABLES.detallePedidos} dp ON dp.id_pedido = p.id_pedido
 `;
 
 const OPERATIONAL_ORDER_GROUP_BY = `
@@ -56,7 +57,7 @@ const appendAuditEntry = async (
 ) => {
   await connection.execute(
     `
-      INSERT INTO Historial_Auditoria_Pedidos (
+      INSERT INTO ${TABLES.historialAuditoriaPedidos} (
         id_pedido,
         id_usuario,
         estado_anterior,
@@ -72,7 +73,7 @@ const getOrderStatusById = async (connection, id_pedido) => {
   const [rows] = await connection.execute(
     `
       SELECT estado_global
-      FROM Pedidos
+      FROM ${TABLES.pedidos}
       WHERE id_pedido = ?
       LIMIT 1
     `,
@@ -89,7 +90,7 @@ const getOrderLineSnapshot = async (connection, id_pedido) => {
         id_detalle,
         cantidad_aprobada,
         cantidad_recibida
-      FROM Detalle_Pedidos
+      FROM ${TABLES.detallePedidos}
       WHERE id_pedido = ?
     `,
     [id_pedido]
@@ -101,7 +102,7 @@ const getOrderLineSnapshot = async (connection, id_pedido) => {
 const replaceOrderDetailRecords = async (connection, id_pedido, detalle) => {
   await connection.execute(
     `
-      DELETE FROM Detalle_Pedidos
+      DELETE FROM ${TABLES.detallePedidos}
       WHERE id_pedido = ?
     `,
     [id_pedido]
@@ -110,22 +111,24 @@ const replaceOrderDetailRecords = async (connection, id_pedido, detalle) => {
   for (const item of detalle) {
     await connection.execute(
       `
-        INSERT INTO Detalle_Pedidos (
+        INSERT INTO ${TABLES.detallePedidos} (
           id_pedido,
           id_material,
           cantidad_solicitada,
           cantidad_aprobada,
           cantidad_recibida,
           precio_unitario_real,
+          url_imagen_referencia,
           observacion,
           estado_linea
         )
-        VALUES (?, ?, ?, 0, 0, 0, ?, 'Pendiente')
+        VALUES (?, ?, ?, 0, 0, 0, ?, ?, 'Pendiente')
       `,
       [
         id_pedido,
         item.id_material,
         item.cantidad_solicitada,
+        item.url_imagen_referencia || null,
         item.observacion || null
       ]
     );
@@ -182,7 +185,7 @@ export const createOrderRecord = async ({
 
     const [orderResult] = await connection.execute(
       `
-        INSERT INTO Pedidos (
+        INSERT INTO ${TABLES.pedidos} (
           id_proyecto,
           id_solicitante,
           lugar_entrega,
@@ -248,7 +251,7 @@ export const updateOrderRecord = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET
           id_proyecto = ?,
           lugar_entrega = ?,
@@ -286,15 +289,34 @@ export const updateOrderRecord = async ({
   }
 };
 
-export const getOrdersByRequester = async (id_solicitante) => {
+export const getOrdersByRequester = async (id_solicitante, options = {}) => {
+  const filters = ["p.id_solicitante = ?"];
+  const values = [id_solicitante];
+
+  if (options.projectId) {
+    filters.push("p.id_proyecto = ?");
+    values.push(options.projectId);
+  }
+
   const query = `
     ${OPERATIONAL_ORDER_SELECT}
-    WHERE p.id_solicitante = ?
+    WHERE ${filters.join(" AND ")}
     ${OPERATIONAL_ORDER_GROUP_BY}
     ORDER BY p.id_pedido DESC
   `;
 
-  const [rows] = await pool.execute(query, [id_solicitante]);
+  const [rows] = await pool.execute(query, values);
+  return rows;
+};
+
+export const getGlobalOrderHistory = async () => {
+  const query = `
+    ${OPERATIONAL_ORDER_SELECT}
+    ${OPERATIONAL_ORDER_GROUP_BY}
+    ORDER BY p.fecha_solicitud DESC, p.id_pedido DESC
+  `;
+
+  const [rows] = await pool.query(query);
   return rows;
 };
 
@@ -363,10 +385,10 @@ export const getOrderById = async (id_pedido) => {
         p.estado_global,
         p.costo_total_estimado,
         p.fecha_solicitud
-      FROM Pedidos p
-      INNER JOIN Proyectos pr ON pr.id_proyecto = p.id_proyecto
-      INNER JOIN Usuarios u ON u.id_usuario = p.id_solicitante
-      LEFT JOIN Usuarios autorizador ON autorizador.id_usuario = p.id_autorizador
+      FROM ${TABLES.pedidos} p
+      INNER JOIN ${TABLES.proyectos} pr ON pr.id_proyecto = p.id_proyecto
+      INNER JOIN ${TABLES.usuarios} u ON u.id_usuario = p.id_solicitante
+      LEFT JOIN ${TABLES.usuarios} autorizador ON autorizador.id_usuario = p.id_autorizador
       WHERE p.id_pedido = ?
       LIMIT 1
     `,
@@ -395,12 +417,13 @@ export const getOrderById = async (id_pedido) => {
         (dp.cantidad_aprobada - dp.cantidad_recibida) AS saldo_pendiente,
         dp.precio_unitario_real,
         (dp.cantidad_aprobada * dp.precio_unitario_real) AS subtotal_cotizado,
+        dp.url_imagen_referencia,
         dp.observacion,
         dp.fecha_recepcion,
         dp.estado_linea
-      FROM Detalle_Pedidos dp
-      INNER JOIN Materiales_Catalogo mc ON mc.id_material = dp.id_material
-      LEFT JOIN Proveedores pr ON pr.id_proveedor = dp.id_proveedor
+      FROM ${TABLES.detallePedidos} dp
+      INNER JOIN ${TABLES.materialesCatalogo} mc ON mc.id_material = dp.id_material
+      LEFT JOIN ${TABLES.proveedores} pr ON pr.id_proveedor = dp.id_proveedor
       WHERE dp.id_pedido = ?
       ORDER BY dp.id_detalle ASC
     `,
@@ -415,8 +438,8 @@ export const getOrderById = async (id_pedido) => {
         h.estado_nuevo,
         h.fecha_cambio,
         u.nombre AS usuario
-      FROM Historial_Auditoria_Pedidos h
-      INNER JOIN Usuarios u ON u.id_usuario = h.id_usuario
+      FROM ${TABLES.historialAuditoriaPedidos} h
+      INNER JOIN ${TABLES.usuarios} u ON u.id_usuario = h.id_usuario
       WHERE h.id_pedido = ?
       ORDER BY h.id_auditoria DESC
     `,
@@ -436,7 +459,7 @@ export const getOrderSummaryByRequester = async (id_solicitante) => {
       SELECT
         COUNT(*) AS total_pedidos,
         COALESCE(SUM(costo_total_estimado), 0) AS total_estimado
-      FROM Pedidos
+      FROM ${TABLES.pedidos}
       WHERE id_solicitante = ?
     `,
     [id_solicitante]
@@ -447,7 +470,7 @@ export const getOrderSummaryByRequester = async (id_solicitante) => {
       SELECT
         estado_global,
         COUNT(*) AS cantidad
-      FROM Pedidos
+      FROM ${TABLES.pedidos}
       WHERE id_solicitante = ?
       GROUP BY estado_global
     `,
@@ -484,7 +507,7 @@ export const saveOrderQuotation = async ({
 
       await connection.execute(
         `
-          UPDATE Detalle_Pedidos
+          UPDATE ${TABLES.detallePedidos}
           SET
             id_proveedor = ?,
             cantidad_aprobada = ?,
@@ -516,7 +539,7 @@ export const saveOrderQuotation = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET
           costo_total_estimado = ?,
           estado_global = ?
@@ -556,7 +579,7 @@ export const approveOrderFinancially = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET
           id_autorizador = ?,
           estado_global = ?
@@ -597,7 +620,7 @@ export const rejectOrderByManagement = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET estado_global = ?
         WHERE id_pedido = ?
       `,
@@ -639,7 +662,7 @@ export const markOrderAsPurchased = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET estado_global = ?
         WHERE id_pedido = ?
       `,
@@ -684,7 +707,7 @@ export const registerOrderDeliveries = async ({
 
       await connection.execute(
         `
-          UPDATE Detalle_Pedidos
+          UPDATE ${TABLES.detallePedidos}
           SET
             cantidad_recibida = cantidad_recibida + ?,
             fecha_recepcion = CURRENT_TIMESTAMP,
@@ -704,7 +727,7 @@ export const registerOrderDeliveries = async ({
 
     await connection.execute(
       `
-        UPDATE Pedidos
+        UPDATE ${TABLES.pedidos}
         SET estado_global = ?
         WHERE id_pedido = ?
       `,
@@ -733,7 +756,7 @@ export const getManagementKpis = async () => {
     `
       SELECT
         COALESCE(SUM(costo_total_estimado), 0) AS total_gastado_mes
-      FROM Pedidos
+      FROM ${TABLES.pedidos}
       WHERE
         estado_global IN ('Aprobado', 'Comprado', 'Enviado', 'Cerrado')
         AND YEAR(fecha_solicitud) = YEAR(CURRENT_DATE())
@@ -744,7 +767,7 @@ export const getManagementKpis = async () => {
   const [approvalRows] = await pool.query(
     `
       SELECT COUNT(*) AS pendientes_aprobacion
-      FROM Pedidos
+      FROM ${TABLES.pedidos}
       WHERE estado_global = 'Por aprobación'
     `
   );
