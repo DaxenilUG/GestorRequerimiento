@@ -130,6 +130,48 @@ export const buildOrderWorkbook = async (order) => {
     });
   }
 
+  const evidenceStartRow = 6 + minimumRows + 2;
+  worksheet.mergeCells(`A${evidenceStartRow}:N${evidenceStartRow}`);
+  worksheet.getCell(`A${evidenceStartRow}`).value = "ENLACE DE EVIDENCIA VISUAL";
+  worksheet.getCell(`A${evidenceStartRow}`).font = { bold: true, size: 11 };
+  worksheet.getCell(`A${evidenceStartRow}`).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "EDEDED" }
+  };
+  applyCentered(worksheet.getCell(`A${evidenceStartRow}`));
+  applyBorder(worksheet.getCell(`A${evidenceStartRow}`));
+
+  order.detalle.forEach((detail, index) => {
+    const rowNumber = evidenceStartRow + 1 + index;
+
+    worksheet.mergeCells(`B${rowNumber}:N${rowNumber}`);
+    worksheet.getCell(`A${rowNumber}`).value = index + 1;
+
+    if (detail?.url_imagen_referencia) {
+      worksheet.getCell(`B${rowNumber}`).value = {
+        text: detail.url_imagen_referencia,
+        hyperlink: detail.url_imagen_referencia
+      };
+      worksheet.getCell(`B${rowNumber}`).font = {
+        color: { argb: "0563C1" },
+        underline: true
+      };
+    } else {
+      worksheet.getCell(`B${rowNumber}`).value = "Sin evidencia adjunta";
+    }
+
+    ["A", "B"].forEach((column) => {
+      const cell = worksheet.getCell(`${column}${rowNumber}`);
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: column === "B" ? "left" : "center",
+        wrapText: true
+      };
+      applyBorder(cell);
+    });
+  });
+
   worksheet.pageSetup = {
     paperSize: 9,
     orientation: "portrait",

@@ -34,6 +34,7 @@ export default function NuevoPedidoPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
     const loadDependencies = async () => {
@@ -134,29 +135,47 @@ export default function NuevoPedidoPage() {
     }));
   };
 
-  const handleSubmit = async (event) => {
+  const getOrderPayload = () => ({
+    id_proyecto: Number(form.id_proyecto),
+    id_solicitante: user.id_usuario,
+    lugar_entrega: form.lugar_entrega,
+    link_gps_entrega: form.link_gps_entrega || null,
+    es_urgente: form.es_urgente,
+    detalle: form.detalle.map((item) => ({
+      id_material: item.id_material ? Number(item.id_material) : null,
+      nombre_material: item.nombre_material,
+      unidad_medida: item.unidad_medida,
+      cantidad_solicitada: Number(item.cantidad_solicitada),
+      observacion: item.observacion || null,
+      url_imagen_referencia: item.url_imagen_referencia || null
+    }))
+  });
+
+  const summarizedDetails = form.detalle.filter(
+    (item) => item.nombre_material && item.unidad_medida && item.cantidad_solicitada
+  );
+
+  const handleOpenConfirmModal = (event) => {
     event.preventDefault();
+    setError("");
+
+    const hasUploadingImage = form.detalle.some((item) => item.uploading_image);
+
+    if (hasUploadingImage) {
+      setError("Espera a que termine la carga de las imagenes antes de confirmar.");
+      return;
+    }
+
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmCreateOrder = async () => {
     setSaving(true);
     setError("");
 
     try {
-      const payload = {
-        id_proyecto: Number(form.id_proyecto),
-        id_solicitante: user.id_usuario,
-        lugar_entrega: form.lugar_entrega,
-        link_gps_entrega: form.link_gps_entrega || null,
-        es_urgente: form.es_urgente,
-        detalle: form.detalle.map((item) => ({
-          id_material: item.id_material ? Number(item.id_material) : null,
-          nombre_material: item.nombre_material,
-          unidad_medida: item.unidad_medida,
-          cantidad_solicitada: Number(item.cantidad_solicitada),
-          observacion: item.observacion || null,
-          url_imagen_referencia: item.url_imagen_referencia || null
-        }))
-      };
-
-      const response = await createOrder(payload);
+      const response = await createOrder(getOrderPayload());
+      setShowConfirmModal(false);
       router.push(`/dashboard/pedidos/${response.data.id_pedido}`);
     } catch (submitError) {
       setError(
@@ -190,7 +209,7 @@ export default function NuevoPedidoPage() {
 
       <form
         className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
-        onSubmit={handleSubmit}
+        onSubmit={handleOpenConfirmModal}
       >
         <div className="mb-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
           <span className="font-semibold text-slate-900">Fecha del pedido: </span>
@@ -482,6 +501,79 @@ export default function NuevoPedidoPage() {
           {saving ? "Generando pedido..." : "Crear pedido"}
         </button>
       </form>
+
+      {showConfirmModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4">
+          <div className="w-full max-w-3xl rounded-[28px] bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-500">
+                  Confirmacion
+                </p>
+                <h2 className="mt-2 text-2xl font-black text-slate-950">
+                  Revisar pedido antes de guardar
+                </h2>
+                <p className="mt-3 text-sm text-slate-600">
+                  ¿Estas seguro de que deseas generar este pedido?
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="rounded-2xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+              >
+                Cerrar
+              </button>
+            </div>
+
+            <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200">
+              <table className="min-w-full divide-y divide-slate-200">
+                <thead className="bg-slate-950 text-left text-xs font-bold uppercase tracking-[0.2em] text-slate-200">
+                  <tr>
+                    <th className="px-4 py-4">Material</th>
+                    <th className="px-4 py-4">Unidad</th>
+                    <th className="px-4 py-4">Cantidad</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {summarizedDetails.map((item, index) => (
+                    <tr key={`${item.nombre_material}-${index}`}>
+                      <td className="px-4 py-4 text-sm text-slate-700">
+                        {item.nombre_material}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-slate-700">
+                        {item.unidad_medida}
+                      </td>
+                      <td className="px-4 py-4 text-sm font-semibold text-slate-900">
+                        {item.cantidad_solicitada}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCreateOrder}
+                disabled={saving}
+                className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {saving ? "Guardando..." : "Confirmar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
